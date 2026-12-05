@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --no-build -c Release
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build React frontend
+        working-directory: src/BankCore.Web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Typecheck React Native app
+        working-directory: src/BankCore.Mobile
+        run: |
+          npm ci
+          npx tsc --noEmit
+
+  publish-windows:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish Windows exe (self-contained)
+        run: >
+          dotnet publish src/BankCore.Api/BankCore.Api.csproj
+          -c Release -r win-x64 --self-contained true -o publish-win
+
+      - name: Zip the publish output
+        run: cd publish-win && zip -r ../BankCore-Windows.zip . && cd ..
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BankCore-Windows
+          path: BankCore-Windows.zip

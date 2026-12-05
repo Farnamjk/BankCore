@@ -1,0 +1,16 @@
+# BankCore build outputs and local data — never commit these.
+bin/
+obj/
+node_modules/
+dist/
+dist-export/
+.expo/
+*.db
+*.db-shm
+*.db-wal
+logs/
+.vs/
+*.user
+.vscode/
+.idea/
+.DS_Store
